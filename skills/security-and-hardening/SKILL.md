@@ -1,216 +1,216 @@
 ---
 name: security-and-hardening
-description: Hardens code against vulnerabilities. Use when auditing an input handler for vulnerabilities, when handling user input, authentication, data storage, or external integrations, or when checking a login flow is safe against the OWASP Top Ten. Use when building any feature that accepts untrusted data, manages user sessions or session cookies, or interacts with third-party services. Use when auditing dependencies for known vulnerabilities, triaging package-manager audit findings, or assessing supply-chain risk in a new package. Use when personal data or privacy compliance (GDPR, CCPA) is involved.
+description: "Hardens code against vulnerabilities. Use when auditing an input handler for vulnerabilities, when handling user input, authentication, data storage, or external integrations, or when checking a login flow is safe against the OWASP Top Ten. Use when building any feature that accepts untrusted data, manages user sessions or session cookies, or interacts with third-party services. Use when auditing dependencies for known vulnerabilities, triaging package-manager audit findings, or assessing supply-chain risk in a new package. Use when personal data or privacy compliance (GDPR, CCPA) is involved. | 한국어: 코드를 취약점에 대비해 단단하게 다집니다. 입력 핸들러의 취약점을 감사할 때, 사용자 입력·인증·데이터 저장·외부 연동을 다룰 때, 로그인 흐름이 OWASP Top Ten에 안전한지 확인할 때 사용합니다. 신뢰할 수 없는 데이터를 받는 기능을 만들거나, 사용자 세션이나 세션 쿠키를 관리하거나, 서드파티 서비스와 상호작용할 때 사용합니다. 의존성을 알려진 취약점으로 감사하거나, 패키지 매니저 감사 결과를 분류하거나, 새 패키지의 공급망 리스크를 평가할 때 사용합니다. 개인정보나 프라이버시 규제(GDPR, CCPA)가 걸려 있을 때 사용합니다."
 ---
 
-# Security and Hardening
+# 보안과 하드닝 (Security and Hardening)
 
-## Overview
+## 개요
 
-Security-first development practices for web applications. Treat every external input as hostile, every secret as sacred, and every authorization check as mandatory. Security isn't a phase — it's a constraint on every line of code that touches user data, authentication, or external systems.
+웹 애플리케이션을 위한 보안 우선 개발 관행. 모든 외부 입력을 적대적인 것으로, 모든 시크릿을 신성한 것으로, 모든 권한 검사를 필수로 다루세요. 보안은 한 단계가 아니라 사용자 데이터, 인증, 외부 시스템을 만지는 모든 코드 줄에 걸리는 제약입니다.
 
-## When to Use
+## 언제 쓰나
 
-- Building anything that accepts user input
-- Implementing authentication or authorization
-- Storing or transmitting sensitive data
-- Integrating with external APIs or services
-- Adding file uploads, webhooks, or callbacks
-- Handling payment or PII data
+- 사용자 입력을 받는 무엇이든 만들 때
+- 인증이나 인가를 구현할 때
+- 민감한 데이터를 저장하거나 전송할 때
+- 외부 API나 서비스와 연동할 때
+- 파일 업로드, 웹훅, 콜백을 추가할 때
+- 결제나 PII 데이터를 다룰 때
 
-## Process: Threat Model First
+## 과정: 위협 모델 먼저
 
-Controls bolted on without a threat model are guesses. Before hardening, spend five minutes thinking like an attacker:
+위협 모델 없이 덧붙인 보호 조치는 짐작입니다. 단단하게 다지기 전에 5분을 내어 공격자처럼 생각하세요:
 
-1. **Map the trust boundaries.** Where does untrusted data cross into your system? HTTP requests, form fields, file uploads, webhooks, third-party APIs, message queues, and **LLM output** — plus the local values that look internal because the OS handed them to you: another process's command line or environment, filenames on a shared volume, a path in a job payload. Trust follows who *wrote* a value, not which channel delivered it. Every boundary is attack surface.
-2. **Name the assets.** What's worth stealing or breaking? Credentials, PII, payment data, admin actions, money movement.
-3. **Run STRIDE over each boundary** — a quick lens, not a ceremony:
+1. **신뢰 경계를 그리세요.** 신뢰할 수 없는 데이터가 어디서 시스템 안으로 들어오는가? HTTP 요청, 폼 필드, 파일 업로드, 웹훅, 서드파티 API, 메시지 큐, 그리고 **LLM 출력** — 여기에 OS가 건네줘서 내부처럼 보이는 로컬 값들도 더하세요: 다른 프로세스의 명령줄이나 환경 변수, 공유 볼륨의 파일 이름, 작업 페이로드 안의 경로. 신뢰는 어느 채널로 전달됐는지가 아니라 누가 그 값을 *썼는지*를 따라갑니다. 모든 경계가 공격 표면입니다.
+2. **자산을 이름 붙이세요.** 훔치거나 망가뜨릴 가치가 있는 건 무엇인가? 자격 증명, PII, 결제 데이터, 관리자 동작, 자금 이동.
+3. **각 경계에 STRIDE를 돌리세요** — 의식이 아니라 빠른 렌즈로:
 
-| Threat | Ask | Typical mitigation |
+| 위협 | 묻는 것 | 대표 완화책 |
 |---|---|---|
-| **S**poofing | Can someone impersonate a user/service? | Authentication, signature verification |
-| **T**ampering | Can data be altered in transit or at rest? | Integrity checks, parameterized queries, HTTPS |
-| **R**epudiation | Can an action be denied later? | Audit logging of security events |
-| **I**nformation disclosure | Can data leak? | Encryption, field allowlists, generic errors |
-| **D**enial of service | Can it be overwhelmed? | Rate limiting, input size caps, timeouts |
-| **E**levation of privilege | Can a user gain rights they shouldn't? | Authorization checks, least privilege |
+| **S**poofing(위장) | 누군가 사용자/서비스를 사칭할 수 있는가? | 인증, 서명 검증 |
+| **T**ampering(변조) | 전송 중이거나 저장된 데이터를 바꿀 수 있는가? | 무결성 검사, 파라미터화 쿼리, HTTPS |
+| **R**epudiation(부인) | 나중에 동작을 부인할 수 있는가? | 보안 이벤트 감사 로깅 |
+| **I**nformation disclosure(정보 노출) | 데이터가 유출될 수 있는가? | 암호화, 필드 허용 목록, 일반화된 에러 |
+| **D**enial of service(서비스 거부) | 과부하를 걸 수 있는가? | 속도 제한, 입력 크기 상한, 타임아웃 |
+| **E**levation of privilege(권한 상승) | 사용자가 가져선 안 될 권한을 얻을 수 있는가? | 인가 검사, 최소 권한 |
 
-4. **Write abuse cases next to use cases.** For each feature, ask "how would I misuse this?" — then make that your first test.
+4. **사용 사례 옆에 남용 사례를 쓰세요.** 기능마다 "이걸 어떻게 오용할 수 있을까?"를 물은 뒤, 그걸 첫 번째 테스트로 삼으세요.
 
-If you can't name the trust boundaries for a feature, you're not ready to secure it. This is OWASP **A06:2025 Insecure Design** — most breaches begin in design, not code.
+기능의 신뢰 경계를 그릴 수 없다면 아직 보안을 적용할 준비가 안 된 겁니다. 이게 OWASP **A06:2025 Insecure Design**입니다 — 대부분의 침해는 코드가 아니라 설계에서 시작됩니다.
 
-## The Three-Tier Boundary System
+## 3단계 경계 시스템
 
-### Always Do (No Exceptions)
+### 항상 할 것 (예외 없음)
 
-- **Validate all external input** at the system boundary (API routes, form handlers)
-- **Parameterize all database queries** — never concatenate user input into SQL
-- **Encode output** to prevent XSS (use framework auto-escaping, don't bypass it)
-- **Use HTTPS** for all external communication
-- **Hash passwords** with bcrypt/scrypt/argon2 (never store plaintext)
-- **Set security headers** (CSP, HSTS, X-Frame-Options, X-Content-Type-Options)
-- **Use httpOnly, secure, sameSite cookies** for sessions
-- **Run the detected package manager's native audit** against the committed lockfile before every release
+- 시스템 경계(API 라우트, 폼 핸들러)에서 **모든 외부 입력을 검증**
+- **모든 데이터베이스 쿼리를 파라미터화** — 사용자 입력을 SQL에 절대 이어 붙이지 않음
+- XSS를 막도록 **출력을 인코딩**(프레임워크 자동 이스케이핑을 쓰고 우회하지 않음)
+- 모든 외부 통신에 **HTTPS 사용**
+- **비밀번호를 해시** (bcrypt/scrypt/argon2, 평문을 저장하지 않음)
+- **보안 헤더 설정**(CSP, HSTS, X-Frame-Options, X-Content-Type-Options)
+- 세션에 **httpOnly·secure·sameSite 쿠키** 사용
+- 릴리스마다 커밋된 락파일 대상으로 **감지된 패키지 매니저의 네이티브 감사 실행**
 
-### Ask First (Requires Human Approval)
+### 먼저 물을 것 (사람 승인 필요)
 
-- Adding new authentication flows or changing auth logic
-- Storing new categories of sensitive data (PII, payment info)
-- Adding new external service integrations
-- Changing CORS configuration
-- Adding file upload handlers
-- Modifying rate limiting or throttling
-- Granting elevated permissions or roles
+- 새 인증 흐름을 추가하거나 인증 로직을 바꿈
+- 새 범주의 민감한 데이터(PII, 결제 정보)를 저장
+- 새 외부 서비스 연동을 추가
+- CORS 설정을 바꿈
+- 파일 업로드 핸들러를 추가
+- 속도 제한이나 스로틀링을 수정
+- 상승된 권한이나 역할을 부여
 
-### Never Do
+### 절대 하지 말 것
 
-- **Never commit secrets** to version control (API keys, passwords, tokens)
-- **Never log sensitive data** (passwords, tokens, full credit card numbers)
-- **Never trust client-side validation** as a security boundary
-- **Never disable security headers** for convenience
-- **Never use `eval()` or `innerHTML`** with user-provided data
-- **Never store sessions in client-accessible storage** (localStorage for auth tokens)
-- **Never expose stack traces** or internal error details to users
+- **시크릿을 버전 관리에 커밋하지 않기**(API 키, 비밀번호, 토큰)
+- **민감한 데이터를 로그에 남기지 않기**(비밀번호, 토큰, 전체 신용카드 번호)
+- **클라이언트 측 검증을 보안 경계로 믿지 않기**
+- 편의를 위해 **보안 헤더를 끄지 않기**
+- 사용자 제공 데이터에 **`eval()`이나 `innerHTML`을 쓰지 않기**
+- **세션을 클라이언트가 접근할 수 있는 저장소에 두지 않기**(인증 토큰을 localStorage에)
+- 사용자에게 **스택 트레이스나 내부 에러 상세를 노출하지 않기**
 
-## Hardening Controls
+## 하드닝 조치
 
-The rules below are the workflow; a concrete implementation of each lives in [references/hardening-patterns.md](references/hardening-patterns.md). Open the section you need when you reach that code, not before.
+아래 규칙이 워크플로이고, 각각의 구체적 구현은 [references/hardening-patterns.md](references/hardening-patterns.md)에 있습니다. 해당 코드에 다다랐을 때 필요한 섹션을 열어 보세요, 그 전에 말고.
 
-### Injection, XSS, and access control
+### 주입, XSS, 접근 제어
 
-- Parameterize every query. Never build SQL, NoSQL, or shell commands from input strings.
-- Encode output through the framework's auto-escaping. If raw HTML is unavoidable, sanitize with an allowlist sanitizer first.
-- Check **authorization** on every request, not just authentication: the authenticated user must own, or be permitted on, the specific resource (A01:2025, IDOR).
+- 모든 쿼리를 파라미터화하세요. 입력 문자열로 SQL, NoSQL, 셸 명령을 절대 만들지 마세요.
+- 프레임워크의 자동 이스케이핑을 통해 출력을 인코딩하세요. 원시 HTML이 불가피하면 먼저 허용 목록 새니타이저로 정리하세요.
+- 인증만이 아니라 모든 요청에서 **인가**를 확인하세요: 인증된 사용자가 그 특정 리소스를 소유하거나 그에 대한 권한이 있어야 합니다(A01:2025, IDOR).
 
-Patterns: [Injection](references/hardening-patterns.md#injection), [XSS](references/hardening-patterns.md#cross-site-scripting-xss), [Access control](references/hardening-patterns.md#broken-access-control).
+패턴: [주입](references/hardening-patterns.md#injection), [XSS](references/hardening-patterns.md#cross-site-scripting-xss), [접근 제어](references/hardening-patterns.md#broken-access-control).
 
-### Authentication and sessions
+### 인증과 세션
 
-- Hash passwords with bcrypt (≥12 rounds), scrypt, or argon2. The session secret comes from the environment, never from code.
-- Session cookies are `httpOnly`, `secure`, and `sameSite: 'lax'` or `'strict'` (the CSRF defense; `'none'` sends the cookie on cross-site requests), with a bounded `maxAge`.
+- 비밀번호는 bcrypt(≥12 라운드), scrypt, argon2로 해시하세요. 세션 시크릿은 환경에서 오고 코드에서 오지 않습니다.
+- 세션 쿠키는 `httpOnly`, `secure`, `sameSite: 'lax'` 또는 `'strict'`(CSRF 방어; `'none'`은 교차 사이트 요청에도 쿠키를 보냄), 그리고 상한이 있는 `maxAge`.
 
-Pattern: [Authentication](references/hardening-patterns.md#broken-authentication).
+패턴: [인증](references/hardening-patterns.md#broken-authentication).
 
-### Headers, CORS, and responses
+### 헤더, CORS, 응답
 
-- Security headers on every response (helmet or the framework equivalent); CSP starts from `default-src 'self'` and is tightened, not loosened.
-- CORS restricted to an explicit origin list from configuration. Never `*` with credentials.
-- Strip sensitive fields (`passwordHash`, reset tokens) before any response. Error bodies are generic; internals go to server logs only.
+- 모든 응답에 보안 헤더(helmet 또는 프레임워크 동급); CSP는 `default-src 'self'`에서 시작해 조이고, 느슨하게 하지 않습니다.
+- CORS는 설정에서 온 명시적 출처 목록으로 제한. 자격 증명과 함께 `*`는 절대 금지.
+- 응답 전에 민감한 필드(`passwordHash`, 재설정 토큰)를 걷어내세요. 에러 본문은 일반화하고 내부 details는 서버 로그에만 남기세요.
 
-Patterns: [Misconfiguration](references/hardening-patterns.md#security-misconfiguration), [Sensitive data exposure](references/hardening-patterns.md#sensitive-data-exposure).
+패턴: [잘못된 설정](references/hardening-patterns.md#security-misconfiguration), [민감 데이터 노출](references/hardening-patterns.md#sensitive-data-exposure).
 
-### Input validation and uploads
+### 입력 검증과 업로드
 
-- Validate at the boundary with a schema: allowlisted shape, lengths, enums, formats. Reject with 422 and structured details; downstream code uses only the parsed, typed value.
-- Uploads: allowlist MIME types, cap size, verify content (magic bytes) when it matters. The extension proves nothing.
+- 경계에서 스키마로 검증하세요: 허용 목록 형태, 길이, 열거형, 형식. 422와 구조화된 상세로 거절하고, 하류 코드는 파싱된 타입 값만 쓰세요.
+- 업로드: MIME 타입 허용 목록, 크기 상한, 필요하면 내용(magic bytes) 확인. 확장자는 아무것도 증명하지 않습니다.
 
-Patterns: [Schema validation](references/hardening-patterns.md#schema-validation-at-boundaries), [File upload](references/hardening-patterns.md#file-upload-safety).
+패턴: [스키마 검증](references/hardening-patterns.md#schema-validation-at-boundaries), [파일 업로드](references/hardening-patterns.md#file-upload-safety).
 
-### Server-side fetches (SSRF)
+### 서버 측 페치 (SSRF)
 
-Any URL the user influences — webhooks, import-from-URL, image proxies, link previews — can be aimed at internal services. Allowlist scheme and host, resolve **all** DNS records and reject any private or reserved address (loopback, link-local `169.254.169.254`, private, unique-local, for IPv4 and IPv6), and forbid redirects. That check still has a DNS-rebinding TOCTOU gap: for high-risk surfaces, pin the resolved IP or put a filtering agent in front.
+사용자가 영향을 줄 수 있는 URL — 웹훅, URL 가져오기, 이미지 프록시, 링크 미리보기 — 은 내부 서비스를 겨냥하도록 조종될 수 있습니다. 스킴과 호스트를 허용 목록으로 제한하고, **모든** DNS 레코드를 해석해 사설·예약 주소(루프백, 링크 로컬 `169.254.169.254`, 사설, 유니크 로컬, IPv4와 IPv6 모두)를 거절하며, 리다이렉트를 금지하세요. 이 검사에도 DNS 리바인딩 TOCTOU 틈이 남습니다: 고위험 표면에는 해석된 IP를 고정하거나 필터링 에이전트를 앞에 두세요.
 
-Pattern: [SSRF](references/hardening-patterns.md#server-side-request-forgery-ssrf).
+패턴: [SSRF](references/hardening-patterns.md#server-side-request-forgery-ssrf).
 
-### Destructive operations on derived paths
+### 파생 경로에 대한 파괴적 작업
 
-A delete, move, or overwrite is only as safe as the value naming its target, and trust follows who *wrote* that value, not which channel delivered it: another process's command line is as attacker-controlled as a form field. A shape check proves well-formedness, not authorization. Before the call, require all three: the resolved target (symlinks resolved) sits under an **allowlisted root**; it is at least one level **below** that root; and it carries **ownership evidence read before the operation**. On refusal, log the rejected target and stop; never fall back to a broader default path.
+삭제·이동·덮어쓰기는 대상을 가리키는 값만큼만 안전하고, 신뢰는 어느 채널로 전달됐는지가 아니라 누가 그 값을 *썼는지*를 따라갑니다: 다른 프로세스의 명령줄은 폼 필드만큼 공격자가 통제할 수 있습니다. 형태 검사는 잘 만들어졌는지를 증명할 뿐 인가를 증명하지 않습니다. 호출 전에 세 가지를 모두 요구하세요: 해석된 대상(심볼릭 링크 해석 후)이 **허용 목록 루트** 아래에 있고; 그 루트에서 최소 한 단계 **아래**이며; 작업 전에 읽은 **소유 증거**를 갖고 있을 것. 거절하면 거절한 대상을 로그에 남기고 멈추세요; 더 넓은 기본 경로로 폴백하지 마세요.
 
-Why the check is weaker than it reads (marker self-attestation, check/use races): [Destructive paths](references/hardening-patterns.md#destructive-operations-on-derived-paths). Worked code: `references/shared/security-checklist.md`.
+검사가 읽는 것보다 약한 이유(마커 자기 증명, 검사/사용 경쟁): [파괴적 경로](references/hardening-patterns.md#destructive-operations-on-derived-paths). 실제 코드: `references/shared/security-checklist.md`.
 
-### Rate limiting
+### 속도 제한
 
-Limit the API generally and auth endpoints strictly (about 10 attempts per 15 minutes). Once more than one process serves traffic, in-memory counters silently become `max × instances`, or never fire on serverless: back the limiter with a shared store.
+API는 전반적으로, 인증 엔드포인트는 엄격하게(15분당 약 10회 시도) 제한하세요. 트래픽을 서비스하는 프로세스가 하나를 넘으면 인메모리 카운터는 조용히 `max × instances`가 되거나, 서버리스에서는 아예 발화하지 않습니다: 제한기를 공유 저장소로 받치세요.
 
-Pattern: [Rate limiting](references/hardening-patterns.md#rate-limiting).
+패턴: [속도 제한](references/hardening-patterns.md#rate-limiting).
 
-### Secrets
+### 시크릿
 
-Secrets come from the environment. `.env.example` is committed with placeholders; real `.env*` files and key material are gitignored; grep the staged diff before committing. **A secret that reaches a remote is compromised the moment it lands: rotate it first, then purge history.**
+시크릿은 환경에서 옵니다. `.env.example`은 자리표시자와 함께 커밋하고, 실제 `.env*` 파일과 키 자료는 gitignore하며, 커밋 전에 스테이징된 diff를 grep하세요. **시크릿이 원격에 닿는 순간 타협된 것입니다: 먼저 로테이션하고, 그다음 히스토리를 정리하세요.**
 
-Pattern: [Secrets management](references/hardening-patterns.md#secrets-management).
+패턴: [시크릿 관리](references/hardening-patterns.md#secrets-management).
 
-### Dependencies and supply chain
+### 의존성과 공급망
 
-1. **Find the installation boundary and manager.** Use the workspace root that owns the lockfile, or an independent nested project only when it is outside that workspace. Corroborate `packageManager` (when present), the lockfile, and CI; stop on disagreement or competing lockfiles. Pin the manager version.
-2. **Block dependency scripts before first execution.** Bootstrap with scripts disabled or a documented fail-closed policy, inspect the pending script source, approve only the minimum, commit the policy, then verify with a clean frozen/immutable install. Never blanket-approve.
-3. **Run the native audit against the committed lockfile before every release.** Triage critical/high by **reachability** (runtime, build, test, deploy paths) and fix availability. Never apply forced remediation (`npm audit fix --force` or equivalent) automatically, since forced fixes may cross declared dependency ranges; preview, read changelogs, test each upgrade. Document every deferral with a reason and a review date.
-4. **Audits only match known advisories.** They do not catch a newly malicious or typosquatted package (`cross-env` vs `crossenv`). Review new dependencies, lockfile diffs, and script-policy changes together: ownership, maintenance, release age, provenance, transitive graph. Verify registry signatures where supported (`npm audit signatures`, `pnpm audit signatures`) and treat their absence as a signal to investigate, not automatic proof of compromise (A03:2025, LLM03).
+1. **설치 경계와 매니저를 찾으세요.** 락파일을 소유한 워크스페이스 루트를 쓰고, 독립 중첩 프로젝트는 그 워크스페이스 밖일 때만 쓰세요. `packageManager`(있으면), 락파일, CI를 교차 확인하고 의견이 다르거나 경쟁 락파일이 있으면 멈추세요. 매니저 버전을 고정하세요.
+2. **첫 실행 전에 의존성 스크립트를 막으세요.** 스크립트를 끄거나 문서화된 fail-closed 정책으로 부트스트랩하고, 대기 중인 스크립트 소스를 살펴보고, 최소한만 승인하고, 정책을 커밋한 뒤, 깨끗한 frozen/immutable 설치로 검증하세요. 일괄 승인은 절대 금지.
+3. **릴리스마다 커밋된 락파일 대상으로 네이티브 감사를 실행하세요.** critical/high는 **도달 가능성**(런타임, 빌드, 테스트, 배포 경로)과 수정 가능 여부로 분류하세요. 강제 수정(`npm audit fix --force` 등)은 선언된 의존성 범위를 넘을 수 있으므로 자동으로 적용하지 말고, 미리 보고, 체인지로그를 읽고, 각 업그레이드를 테스트하세요. 모든 연기는 이유와 검토 날짜와 함께 기록하세요.
+4. **감사는 알려진 권고문만 맞춥니다.** 새로 악성화됐거나 타이포스쿼팅된 패키지는 잡지 못합니다(`cross-env` vs `crossenv`). 새 의존성, 락파일 diff, 스크립트 정책 변경을 함께 리뷰하세요: 소유권, 유지보수, 릴리스 나이, 출처, 전이 그래프. 지원되는 곳에서 레지스트리 서명을 검증하고(`npm audit signatures`, `pnpm audit signatures`), 서명 부재는 조사할 신호로 다루되 자동으로 타협의 증거로 보지는 마세요(A03:2025, LLM03).
 
-Triage decision tree: [Dependency audit triage](references/hardening-patterns.md#dependency-audit-triage). Manager matrix and install-script gate: `references/shared/security-checklist.md`.
+분류 결정 트리: [의존성 감사 분류](references/hardening-patterns.md#dependency-audit-triage). 매니저 매트릭스와 설치 스크립트 게이트: `references/shared/security-checklist.md`.
 
-### Personal data and privacy
+### 개인정보와 프라이버시
 
-Hardening asks "can an attacker read it?" Privacy asks "should *we* hold it at all, and for how long?" The cheapest data to protect, breach, and comply over is the data you never collected; treat personal data as a liability to minimize.
+하드닝은 "공격자가 읽을 수 있는가?"를 묻고, 프라이버시는 "*우리가* 애초에 갖고 있어야 하는가, 얼마나 오래?"를 묻습니다. 보호하고, 유출을 막고, 규제를 준수하기 가장 싼 데이터는 애초에 모으지 않은 데이터입니다; 개인정보는 줄일 부채로 다루세요.
 
-- **Classify fields as you add them** (non-personal, PII, sensitive) and handle each class accordingly. You cannot protect, or honor a deletion request for, data you cannot find.
-- **Collect only against a stated purpose.** "Might be useful later" is latent breach scope, not a purpose. Keep PII out of telemetry (the `observability-and-instrumentation` skill makes the same point from the ops side).
-- **Set retention up front, then actually delete.** Every personal-data store needs a TTL and a working deletion path, including backups, caches, search indexes, and analytics copies.
-- **Support the data-subject rights your jurisdiction requires** (GDPR, CCPA, and kin): export, correct, delete. Design the schema so a user's data is findable and erasable, not smeared irreversibly across systems.
-- **Consent gates collection and third-party sharing, and is auditable.** Sending PII to an analytics, ad, or LLM vendor is sharing; the vendor needs a data-processing agreement. Make region a configurable policy, not a hardcoded assumption.
+- **필드를 추가할 때 분류하세요**(비개인, PII, 민감) 그리고 각 분류에 맞게 다루세요. 찾을 수 없는 데이터는 보호할 수도, 삭제 요청을 이행할 수도 없습니다.
+- **밝힌 목적에만 맞춰 수집하세요.** "나중에 쓸모 있을지도"는 잠복한 유출 범위이지 목적이 아닙니다. PII를 텔레메트리에서 빼세요(`observability-and-instrumentation` 스킬도 운영 쪽에서 같은 말을 합니다).
+- **보존 기간을 처음부터 정하고, 실제로 삭제하세요.** 모든 개인정보 저장소에는 TTL과 동작하는 삭제 경로가 백업, 캐시, 검색 인덱스, 분석 사본까지 포함해 있어야 합니다.
+- **관할이 요구하는 정보주체 권리**(GDPR, CCPA 등)를 지원하세요: 내보내기, 정정, 삭제. 사용자 데이터를 찾고 지울 수 있게 스키마를 설계하고, 시스템 곳곳에 지워지지 않게 흩뿌리지 마세요.
+- **동의가 수집과 제3자 공유를 가로막고, 감사 가능해야 합니다.** PII를 분석·광고·LLM 벤더에 보내는 것은 공유입니다; 벤더에 데이터 처리 계약이 필요합니다. 지역은 하드코딩한 가정이 아니라 설정 가능한 정책으로 두세요.
 
-Classification table: [Data classification](references/hardening-patterns.md#data-classification). A privacy incident starts the breach-notification clock; run the postmortem with the `debugging-and-error-recovery` skill.
+분류 표: [데이터 분류](references/hardening-patterns.md#data-classification). 프라이버시 사고는 유출 통지 시계를 시작합니다; 사후 분석은 `debugging-and-error-recovery` 스킬로 하세요.
 
-### AI / LLM features
+### AI / LLM 기능
 
-Calling an LLM — chatbots, summarizers, agents, RAG — adds a new attack surface; map it to the [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/):
+LLM 호출 — 챗봇, 요약기, 에이전트, RAG — 은 새 공격 표면을 더합니다; [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/)에 맞춰 그리세요:
 
-- **Model output is untrusted input** (LLM05). Never into `eval`, SQL, a shell, `innerHTML`, or a file path; parse defensively, validate against a schema, then encode.
-- **Prompts can be hijacked** (LLM01). Untrusted text in the context — a user message, a fetched page, a PDF — can carry instructions. The system prompt is not a security boundary; enforce permissions in code.
-- **Keep secrets, other tenants' data, and the full system prompt out of the context window** (LLM02, LLM07); scope tool permissions, validate every tool argument, and confirm destructive actions (LLM06); cap tokens, request rate, and recursion depth (LLM10); partition RAG embeddings per tenant and validate documents before indexing (LLM08).
+- **모델 출력은 신뢰할 수 없는 입력**입니다(LLM05). `eval`, SQL, 셸, `innerHTML`, 파일 경로에 절대 넣지 마세요; 방어적으로 파싱하고, 스키마로 검증하고, 그다음 인코딩하세요.
+- **프롬프트는 탈취될 수 있습니다**(LLM01). 컨텍스트 안의 신뢰할 수 없는 텍스트 — 사용자 메시지, 가져온 페이지, PDF — 는 지시를 품을 수 있습니다. 시스템 프롬프트는 보안 경계가 아닙니다; 권한은 코드로 강제하세요.
+- **시크릿, 다른 테넌트의 데이터, 전체 시스템 프롬프트를 컨텍스트 창 밖에 두세요**(LLM02, LLM07); 도구 권한을 좁히고, 모든 도구 인자를 검증하고, 파괴적 동작을 확인하세요(LLM06); 토큰, 요청 속도, 재귀 깊이에 상한을 두세요(LLM10); RAG 임베딩은 테넌트별로 나누고 인덱싱 전에 문서를 검증하세요(LLM08).
 
-Pattern: [LLM output handling](references/hardening-patterns.md#llm-output-handling).
+패턴: [LLM 출력 처리](references/hardening-patterns.md#llm-output-handling).
 
-## Review Checklist
+## 리뷰 체크리스트
 
-Before sign-off, walk `references/shared/security-checklist.md`: it covers authentication, authorization, input, data protection and privacy, headers and CORS, dependencies and supply chain, AI/LLM, and error handling, plus the OWASP quick-reference tables.
+승인 전에 `references/shared/security-checklist.md`를 걸어 보세요: 인증, 인가, 입력, 데이터 보호와 프라이버시, 헤더와 CORS, 의존성과 공급망, AI/LLM, 에러 처리를 다루고, OWASP 빠른 참조 표도 함께 있습니다.
 
-## Common Rationalizations
+## 흔한 자기 합리화
 
-| Rationalization | Reality |
+| 자기 합리화 | 현실 |
 |---|---|
-| "This is an internal tool, security doesn't matter" | Internal tools get compromised. Attackers target the weakest link. |
-| "We'll add security later" | Security retrofitting is 10x harder than building it in. Add it now. |
-| "No one would try to exploit this" | Automated scanners will find it. Security by obscurity is not security. |
-| "The framework handles security" | Frameworks provide tools, not guarantees. You still need to use them correctly. |
-| "It's just a prototype" | Prototypes become production. Security habits from day one. |
-| "Threat modeling is overkill here" | Five minutes of "how would I attack this?" prevents the design flaws no control can patch later. |
-| "It's just LLM output, it's only text" | That "text" can be a SQL statement, a script tag, or a shell command. Treat it like any untrusted input. |
-| "The audit passed, so the dependency is safe" | Audits match known advisories. They do not detect a newly malicious package or make unreviewed install scripts safe to execute. |
-| "Collect it now, we might need it later" | Data you don't hold can't be breached, subpoenaed, or mis-deleted. "Might need it" is breach scope, not a purpose. |
-| "We'll handle deletion requests manually" | Manual erasure misses backups, caches, and analytics copies. If the schema can't find a user's data, you can't honor the request — design for it. |
-| "Compliance is legal's problem, not ours" | Export, deletion, retention, and consent are schema and code. Legal can't bolt them on after you've smeared PII across ten systems. |
+| "내부 도구라 보안은 상관없어요" | 내부 도구도 뚫립니다. 공격자는 가장 약한 고리를 노립니다. |
+| "보안은 나중에 넣을게요" | 보안 나중에 끼워 넣기는 처음부터 넣는 것보다 10배 어렵습니다. 지금 넣으세요. |
+| "아무도 이걸 익스플로잇하려고 안 해요" | 자동 스캐너가 찾습니다. 은닉에 의한 보안은 보안이 아닙니다. |
+| "프레임워크가 보안을 처리해요" | 프레임워크는 도구를 주지 보장을 주지 않습니다. 제대로 쓰는 건 당신 몫입니다. |
+| "프로토타입인데요" | 프로토타입은 프로덕션이 됩니다. 첫날부터 보안 습관을. |
+| "여기서 위협 모델링은 과해요" | "어떻게 공격할까?" 5분이 나중에 어떤 조치로도 못 막을 설계 결함을 막습니다. |
+| "LLM 출력이니까 그냥 텍스트예요" | 그 "텍스트"가 SQL 문, 스크립트 태그, 셸 명령일 수 있습니다. 다른 신뢰할 수 없는 입력처럼 다루세요. |
+| "감사가 통과했으니 그 의존성은 안전해요" | 감사는 알려진 권고문만 맞춥니다. 새로 악성화된 패키지를 탐지하지 못하고, 리뷰하지 않은 설치 스크립트를 안전하게 만들어 주지도 않습니다. |
+| "지금 모아 두면 나중에 필요할지도 몰라요" | 갖고 있지 않은 데이터는 유출도, 소환도, 잘못 삭제될 일도 없습니다. "필요할지도"는 목적이 아니라 유출 범위입니다. |
+| "삭제 요청은 수동으로 처리하면 돼요" | 수동 삭제는 백업, 캐시, 분석 사본을 놓칩니다. 스키마가 사용자 데이터를 찾지 못하면 요청을 이행할 수 없습니다 — 그렇게 설계하세요. |
+| "규제 준수는 법무 문제지 우리 문제가 아니에요" | 내보내기, 삭제, 보존, 동의는 스키마와 코드입니다. PII를 열 개 시스템에 흩뿌린 뒤에는 법무가 덧붙일 수 없습니다. |
 
-## Red Flags
+## 경고 신호
 
-- User input passed directly to database queries, shell commands, or HTML rendering
-- A delete, move, or overwrite whose target comes from a payload, a config value, or another process's command line, guarded only by a shape check on the path
-- Secrets in source code or commit history
-- API endpoints without authentication or authorization checks
-- Missing CORS configuration or wildcard (`*`) origins
-- No rate limiting on authentication endpoints, or an in-memory limiter in front of more than one instance
-- Stack traces or internal errors exposed to users
-- Dependencies with known critical vulnerabilities, competing lockfiles at one installation boundary, non-reproducible installs, or blanket-approved scripts
-- Server fetches user-supplied URLs without an allowlist (SSRF)
-- LLM/model output passed into a query, the DOM, a shell, or `eval`
-- Secrets, PII, or the full system prompt placed inside an LLM context window
-- Personal data collected with no stated purpose, retention limit, or deletion path
-- PII sent to analytics/ad/LLM vendors with no consent or data-processing agreement
-- "Delete my account" that only flips a flag while the personal data lingers in stores and backups
+- 사용자 입력이 데이터베이스 쿼리, 셸 명령, HTML 렌더링으로 바로 전달됨
+- 페이로드, 설정 값, 다른 프로세스의 명령줄에서 온 대상을 경로 형태 검사 하나만으로 지키는 삭제·이동·덮어쓰기
+- 소스 코드나 커밋 히스토리 안의 시크릿
+- 인증이나 인가 검사가 없는 API 엔드포인트
+- CORS 설정 누락 또는 와일드카드(`*`) 출처
+- 인증 엔드포인트에 속도 제한이 없거나, 인스턴스 하나를 넘어 트래픽을 받는 인메모리 제한기
+- 사용자에게 노출된 스택 트레이스나 내부 에러
+- 알려진 critical 취약점이 있는 의존성, 한 설치 경계의 경쟁 락파일, 재현 불가한 설치, 일괄 승인된 스크립트
+- 서버가 허용 목록 없이 사용자 제공 URL을 페치함(SSRF)
+- LLM/모델 출력이 쿼리, DOM, 셸, `eval`로 들어감
+- 시크릿, PII, 전체 시스템 프롬프트가 LLM 컨텍스트 창 안에 들어감
+- 밝힌 목적, 보존 한도, 삭제 경로 없이 수집된 개인정보
+- 동의나 데이터 처리 계약 없이 분석/광고/LLM 벤더로 보낸 PII
+- 플래그만 뒤집고 개인정보는 저장소와 백업에 남아 있는 "계정 삭제"
 
-## Verification
+## 검증
 
-After implementing security-relevant code:
+보안 관련 코드를 구현한 뒤:
 
-- [ ] The native audit has no unmitigated reachable critical/high findings; CI preserves the authoritative lockfile and blocks unreviewed dependency scripts
-- [ ] No secrets in source code or git history
-- [ ] All user input validated at system boundaries
-- [ ] Destructive filesystem operations resolve symlinks, then verify allowlisted root, minimum depth, and ownership before running
-- [ ] Authentication and authorization checked on every protected endpoint
-- [ ] Security headers present in response (check with browser DevTools)
-- [ ] Error responses don't expose internal details
-- [ ] Rate limiting active on auth endpoints, backed by a shared store when more than one instance serves traffic
-- [ ] Server-side URL fetches validated against an allowlist (no SSRF)
-- [ ] LLM/model output validated and encoded before use (if AI features present)
-- [ ] Personal data is classified, minimized to a stated purpose, and has a retention limit
-- [ ] Deletion and export requests work end-to-end (including backups, caches, and analytics copies)
+- [ ] 네이티브 감사에 완화되지 않은 도달 가능한 critical/high 발견 사항이 없다; CI가 권위 있는 락파일을 보존하고 리뷰되지 않은 의존성 스크립트를 막는다
+- [ ] 소스 코드나 git 히스토리에 시크릿이 없다
+- [ ] 모든 사용자 입력이 시스템 경계에서 검증된다
+- [ ] 파괴적 파일시스템 작업은 심볼릭 링크를 해석한 뒤 허용 목록 루트, 최소 깊이, 소유권을 확인하고 실행한다
+- [ ] 모든 보호된 엔드포인트에서 인증과 인가를 확인한다
+- [ ] 응답에 보안 헤더가 있다(브라우저 DevTools로 확인)
+- [ ] 에러 응답이 내부 상세를 노출하지 않는다
+- [ ] 인증 엔드포인트에 속도 제한이 살아 있고, 인스턴스가 하나를 넘으면 공유 저장소로 받친다
+- [ ] 서버 측 URL 페치가 허용 목록으로 검증된다(SSRF 없음)
+- [ ] LLM/모델 출력이 사용 전에 검증·인코딩된다(AI 기능이 있을 때)
+- [ ] 개인정보가 분류되고 밝힌 목적에 맞게 최소화되며 보존 한도가 있다
+- [ ] 삭제·내보내기 요청이 백업, 캐시, 분석 사본까지 포함해 끝에서 끝까지 동작한다
